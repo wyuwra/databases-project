@@ -1,0 +1,2 @@
+"""Party learning project package."""
+

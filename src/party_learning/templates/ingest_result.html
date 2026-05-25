@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>采集结果</h1>
+        <p>本页展示本次运行采集后，每个数据源的入库情况；已存在的原文链接会被跳过，继续寻找新的文章。</p>
+    </div>
+    <a class="button primary" href="/pages/articles">查看文章列表</a>
+</header>
+
+<section class="section">
+    <article class="panel wide">
+        {% if results %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>来源 ID</th>
+                        <th>来源名称</th>
+                        <th>本次处理</th>
+                        <th>新增数</th>
+                        <th>更新数</th>
+                        <th>已存在跳过</th>
+                        <th>失败数</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in results %}
+                    <tr>
+                        <td>{{ item.source_id }}</td>
+                        <td><strong>{{ item.source_name }}</strong></td>
+                        <td><span class="chip neutral">{{ item.fetched_count }}</span></td>
+                        <td><span class="chip ok">{{ item.inserted_count }}</span></td>
+                        <td><span class="chip">{{ item.updated_count }}</span></td>
+                        <td><span class="chip neutral">{{ item.skipped_existing_count }}</span></td>
+                        <td><span class="chip {% if item.failed_count == 0 %}neutral{% endif %}">{{ item.failed_count }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">这次没有返回采集结果。</div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

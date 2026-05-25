@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>系统状态</h1>
+        <p>用于确认 FastAPI 服务和数据库连接是否处于可用状态。</p>
+    </div>
+    <a class="button" href="/health">查看 JSON 接口</a>
+</header>
+
+<section class="section">
+    <article class="panel wide">
+        <p><span class="chip ok">status = {{ status }}</span></p>
+        <p class="notice">{{ message }}</p>
+        <p class="notice">
+            如果这个页面能正常打开，说明应用服务已经启动；如果文章列表也能打开，通常说明 MySQL 连接配置也已经生效。
+        </p>
+    </article>
+</section>
+{% endblock %}

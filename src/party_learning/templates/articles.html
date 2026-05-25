@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>文章列表</h1>
+        <p>共 {{ article_count }} 篇正式文章，当前筛选结果 {{ result_count }} 篇。数据库演示数据已从文章列表中隐藏。</p>
+    </div>
+    {% if current_account and current_account.role == "admin" %}
+    <form method="post" action="/pages/ingest/run-once">
+        <button class="button primary" type="submit">运行一次采集</button>
+    </form>
+    {% endif %}
+</header>
+
+<section class="section">
+    <article class="panel wide">
+        <div class="toolbar">
+            <div class="form-grid">
+                <div class="field">
+                    <label>当前登录账号</label>
+                    {% if selected_username %}
+                    <input type="text" value="{{ selected_username }}（learner_id: {{ selected_learner_id }}）" readonly>
+                    {% else %}
+                    <input type="text" value="未登录：可以浏览文章，收藏和删除需要先登录" readonly>
+                    {% endif %}
+                </div>
+                <div class="field">
+                    <label>文章打开方式</label>
+                    <input type="text" value="点击标题会在新标签页打开原始来源网址" readonly>
+                </div>
+            </div>
+        </div>
+
+        {% if msg == "favorite_created" %}
+        <p class="notice"><span class="chip ok">收藏成功</span></p>
+        {% elif msg == "favorite_removed" %}
+        <p class="notice"><span class="chip neutral">已取消收藏</span></p>
+        {% elif msg == "favorite_exists" %}
+        <p class="notice"><span class="chip">该文章已在收藏中</span></p>
+        {% elif msg == "favorite_missing" %}
+        <p class="notice"><span class="chip neutral">收藏记录不存在</span></p>
+        {% elif msg == "article_deleted" %}
+        <p class="notice"><span class="chip ok">文章已删除，并已写入删除历史</span></p>
+        {% elif msg == "article_missing" %}
+        <p class="notice"><span class="chip neutral">文章不存在或已被删除</span></p>
+        {% elif msg == "permission_denied" %}
+        <p class="notice"><span class="chip">当前账号没有权限执行这个操作，请使用管理员账号。</span></p>
+        {% endif %}
+    </article>
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>搜索与筛选</h2>
+            <span>可以按关键词、数据源、分类、收藏状态和时间排序快速定位文章。</span>
+        </div>
+    </div>
+    <article class="panel wide">
+        <form class="form-grid" method="get" action="/pages/articles">
+            <div class="field">
+                <label for="q">关键词</label>
+                <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="输入文章标题、摘要或关键词">
+            </div>
+            <div class="field">
+                <label for="source_id">数据源</label>
+                <select id="source_id" name="source_id">
+                    <option value="">全部数据源</option>
+                    {% for source in sources %}
+                    <option value="{{ source.source_id }}" {% if filters.source_id == source.source_id %}selected{% endif %}>{{ source.display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="category_id">分类</label>
+                <select id="category_id" name="category_id">
+                    <option value="">全部分类</option>
+                    {% for category in categories %}
+                    <option value="{{ category.category_id }}" {% if filters.category_id == category.category_id %}selected{% endif %}>{{ category.category_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="favorite_status">收藏状态</label>
+                <select id="favorite_status" name="favorite_status">
+                    <option value="all" {% if filters.favorite_status == "all" %}selected{% endif %}>全部文章</option>
+                    <option value="favorited" {% if filters.favorite_status == "favorited" %}selected{% endif %}>我已收藏</option>
+                    <option value="unfavorited" {% if filters.favorite_status == "unfavorited" %}selected{% endif %}>我未收藏</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="sort">排序</label>
+                <select id="sort" name="sort">
+                    <option value="updated_desc" {% if filters.sort == "updated_desc" %}selected{% endif %}>最近更新优先</option>
+                    <option value="publish_desc" {% if filters.sort == "publish_desc" %}selected{% endif %}>发布日期从新到旧</option>
+                    <option value="publish_asc" {% if filters.sort == "publish_asc" %}selected{% endif %}>发布日期从旧到新</option>
+                    <option value="title_asc" {% if filters.sort == "title_asc" %}selected{% endif %}>标题 A-Z</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>&nbsp;</label>
+                <div class="actions">
+                    <button class="btn-primary" type="submit">应用筛选</button>
+                    <a class="btn-primary secondary" href="/pages/articles">重置</a>
+                </div>
+            </div>
+        </form>
+    </article>
+</section>
+
+<section class="section">
+    <article class="panel wide">
+        {% if articles %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>文章</th>
+                        <th>发布日期</th>
+                        <th>状态</th>
+                        <th>更新时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for article in articles %}
+                    <tr>
+                        <td>{{ article.article_id }}</td>
+                        <td>
+                            {% if article.source_url %}
+                            <strong>
+                                <a href="{{ article.source_url }}" target="_blank" rel="noreferrer">{{ article.title }}</a>
+                            </strong>
+                            {% else %}
+                            <strong>{{ article.title }}</strong>
+                            {% endif %}
+                            <p class="notice">
+                                分类：{{ article.category.category_name if article.category else "-" }}；
+                                来源：{{ (article.source.source_display_name or article.source.source_name) if article.source else "手动/未知来源" }}
+                            </p>
+                        </td>
+                        <td>{{ article.publish_date }}</td>
+                        <td><span class="chip">{{ article.sync_status }}</span></td>
+                        <td>{{ article.updated_at.strftime("%Y-%m-%d %H:%M") if article.updated_at else "-" }}</td>
+                        <td>
+                            <div class="actions">
+                            {% if selected_learner_id %}
+                            {% if article.article_id in favorite_article_ids %}
+                            <form method="post" action="/pages/articles/favorite">
+                                <input type="hidden" name="article_id" value="{{ article.article_id }}">
+                                <input type="hidden" name="action" value="remove">
+                                <input type="hidden" name="return_url" value="{{ return_url }}">
+                                <button class="btn-primary secondary" type="submit">取消收藏</button>
+                            </form>
+                            {% else %}
+                            <form method="post" action="/pages/articles/favorite">
+                                <input type="hidden" name="article_id" value="{{ article.article_id }}">
+                                <input type="hidden" name="action" value="add">
+                                <input type="hidden" name="return_url" value="{{ return_url }}">
+                                <button class="btn-primary" type="submit">收藏</button>
+                            </form>
+                            {% endif %}
+                            {% else %}
+                            <a class="btn-primary secondary" href="/login?next=/pages/articles">登录后收藏</a>
+                            {% endif %}
+                            {% if current_account and current_account.role == "admin" %}
+                            <form method="post" action="/pages/articles/delete" onsubmit="return confirm('确认删除这篇文章？删除后会保留历史记录。');">
+                                <input type="hidden" name="article_id" value="{{ article.article_id }}">
+                                <input type="hidden" name="delete_reason" value="页面手动删除">
+                                <input type="hidden" name="return_url" value="{{ return_url }}">
+                                <button class="btn-primary danger" type="submit">删除</button>
+                            </form>
+                            {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">当前没有文章数据。可以先点击“运行一次采集”。</div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>删除历史</h2>
+            <span>展示最近删除的文章快照，文章删除后仍可追溯。</span>
+        </div>
+    </div>
+    <article class="panel wide">
+        {% if delete_history %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>原文章 ID</th>
+                        <th>标题</th>
+                        <th>原链接</th>
+                        <th>收藏数</th>
+                        <th>删除用户</th>
+                        <th>删除时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in delete_history %}
+                    <tr>
+                        <td>{{ item.article_id }}</td>
+                        <td><strong>{{ item.title }}</strong></td>
+                        <td>
+                            {% if item.source_url %}
+                            <a href="{{ item.source_url }}" target="_blank" rel="noreferrer">打开原链接</a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>{{ item.favorite_count }}</td>
+                        <td>{{ item.deleted_by.learner_name if item.deleted_by else "-" }}</td>
+                        <td>{{ item.deleted_at.strftime("%Y-%m-%d %H:%M") if item.deleted_at else "-" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">还没有删除历史。</div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

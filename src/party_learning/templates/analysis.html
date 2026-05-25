@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h1>近期情况分析</h1>
+        <p>基于最新获取的 20 篇真实文章生成，不包含数据库作业演示产生的临时数据。</p>
+    </div>
+    <a class="button primary" href="/pages/articles">返回文章列表</a>
+</section>
+
+<section class="grid">
+    <article class="panel metric">
+        <div class="label">纳入分析文章</div>
+        <div class="value">{{ analysis.total }}</div>
+        <div class="hint">按入库更新时间取最新真实文章，最多 20 篇。</div>
+    </article>
+    <article class="panel metric">
+        <div class="label">发布时间范围</div>
+        <div class="value" style="font-size: 22px; line-height: 1.35;">{{ analysis.date_range }}</div>
+        <div class="hint">用于观察近期内容覆盖的时间段。</div>
+    </article>
+    <article class="panel metric">
+        <div class="label">最近入库更新</div>
+        <div class="value" style="font-size: 24px;">
+            {{ analysis.latest_update.strftime("%Y-%m-%d %H:%M") if analysis.latest_update else "暂无" }}
+        </div>
+        <div class="hint">反映采集任务最近一次写入或更新文章的时间。</div>
+    </article>
+</section>
+
+<section class="section">
+    <article class="panel wide">
+        <span class="chip ok">自动分析结论</span>
+        <p class="notice" style="font-size: 17px; color: var(--text);">{{ analysis.summary }}</p>
+        {% if analysis.recommendations %}
+        <p class="notice">
+            建议答辩展示时重点说明：
+            {% for item in analysis.recommendations %}
+            <span class="chip">{{ item }}</span>
+            {% endfor %}
+        </p>
+        {% endif %}
+    </article>
+</section>
+
+<section class="section grid">
+    <article class="panel half">
+        <div class="section-title">
+            <div>
+                <h2>主题倾向</h2>
+                <span>根据标题、摘要、关键词和正文中的高频主题词估算。</span>
+            </div>
+        </div>
+        {% if analysis.top_themes %}
+        {% for item in analysis.top_themes %}
+        <div class="stat-row">
+            <span>{{ item.name }}</span>
+            <strong style="font-size: 18px;">{{ item.count }}</strong>
+        </div>
+        <div style="height: 8px; border-radius: 999px; background: #eef2f6; margin: -4px 0 10px;">
+            <div style="height: 8px; width: {{ item.percent }}%; border-radius: 999px; background: var(--brand);"></div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty">暂无足够文本用于分析。</div>
+        {% endif %}
+    </article>
+
+    <article class="panel half">
+        <div class="section-title">
+            <div>
+                <h2>来源分布</h2>
+                <span>最新 20 篇真实文章来自哪些数据源。</span>
+            </div>
+        </div>
+        {% if analysis.source_rows %}
+        {% for item in analysis.source_rows %}
+        <div class="stat-row">
+            <span>{{ item.name }}</span>
+            <strong style="font-size: 18px;">{{ item.count }}</strong>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty">暂无来源数据。</div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="section grid">
+    <article class="panel third">
+        <div class="section-title">
+            <div>
+                <h2>分类统计</h2>
+                <span>文章所属分类的数量分布。</span>
+            </div>
+        </div>
+        {% if analysis.category_rows %}
+        {% for item in analysis.category_rows %}
+        <div class="stat-row">
+            <span>{{ item.name }}</span>
+            <strong style="font-size: 18px;">{{ item.count }}</strong>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty">暂无分类数据。</div>
+        {% endif %}
+    </article>
+
+    <article class="panel two-third">
+        <div class="section-title">
+            <div>
+                <h2>分析样本</h2>
+                <span>本次用于分析的最新真实文章。</span>
+            </div>
+        </div>
+        {% if articles %}
+        <div class="news-list">
+            {% for article in articles %}
+            <div class="news-item">
+                <div>
+                    {% if article.source_url %}
+                    <a class="news-title" href="{{ article.source_url }}" target="_blank" rel="noreferrer">{{ article.title }}</a>
+                    {% else %}
+                    <span class="news-title">{{ article.title }}</span>
+                    {% endif %}
+                    <p class="notice">
+                        <span class="chip neutral">{{ (article.source.source_display_name or article.source.source_name) if article.source else "手动/未知来源" }}</span>
+                        <span class="chip">{{ article.sync_status }}</span>
+                    </p>
+                </div>
+                <div class="news-date">{{ article.publish_date }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">还没有真实文章。请先点击右上角“运行采集”。</div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

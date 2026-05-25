@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>数据源管理</h1>
+        <p>维护 RSS 采集来源。启用的数据源会参与“运行采集”，停用的数据源会被跳过。</p>
+    </div>
+    {% if current_account and current_account.role == "admin" %}
+    <form method="post" action="/pages/ingest/run-once">
+        <button class="button primary" type="submit">运行一次采集</button>
+    </form>
+    {% endif %}
+</header>
+
+{% if msg == "source_created" %}
+<p class="notice"><span class="chip ok">数据源已新增</span></p>
+{% elif msg == "source_exists" %}
+<p class="notice"><span class="chip">数据源名称已存在</span></p>
+{% elif msg == "source_required" %}
+<p class="notice"><span class="chip">名称和地址不能为空</span></p>
+{% elif msg == "source_url_invalid" %}
+<p class="notice"><span class="chip">地址必须以 http:// 或 https:// 开头</span></p>
+{% elif msg == "source_interval_invalid" %}
+<p class="notice"><span class="chip">采集间隔必须大于 0</span></p>
+{% elif msg == "source_enabled" %}
+<p class="notice"><span class="chip ok">数据源已启用</span></p>
+{% elif msg == "source_disabled" %}
+<p class="notice"><span class="chip neutral">数据源已停用</span></p>
+{% elif msg == "source_missing" %}
+<p class="notice"><span class="chip neutral">数据源不存在</span></p>
+{% elif msg == "permission_denied" %}
+<p class="notice"><span class="chip">当前账号没有权限管理数据源，请使用管理员账号。</span></p>
+{% endif %}
+
+{% if current_account and current_account.role == "admin" %}
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>新增数据源</h2>
+            <span>适合添加新的 RSS 地址。新增后如果启用，会被下一次采集任务读取。</span>
+        </div>
+    </div>
+    <article class="panel wide">
+        <form class="form-grid" method="post" action="/pages/sources/create">
+            <div class="field">
+                <label for="source_name">内部名称</label>
+                <input id="source_name" name="source_name" type="text" placeholder="例如 people_politics" required>
+            </div>
+            <div class="field">
+                <label for="source_display_name">页面显示名称</label>
+                <input id="source_display_name" name="source_display_name" type="text" placeholder="例如 人民网-时政">
+            </div>
+            <div class="field">
+                <label for="source_type">数据源类型</label>
+                <select id="source_type" name="source_type">
+                    <option value="rss" selected>rss</option>
+                </select>
+            </div>
+            <div class="field full">
+                <label for="source_url">RSS 地址</label>
+                <input id="source_url" name="source_url" type="url" placeholder="https://example.com/rss.xml" required>
+            </div>
+            <div class="field">
+                <label for="fetch_interval_minutes">采集间隔（分钟）</label>
+                <input id="fetch_interval_minutes" name="fetch_interval_minutes" type="number" min="1" value="60" required>
+            </div>
+            <div class="field">
+                <label for="parser_name">解析器名称</label>
+                <input id="parser_name" name="parser_name" type="text" value="rss_default">
+            </div>
+            <div class="field full">
+                <label for="remark">备注</label>
+                <textarea id="remark" name="remark" rows="3" placeholder="可写来源说明、用途或测试记录"></textarea>
+            </div>
+            <div class="field">
+                <label for="is_enabled">启用状态</label>
+                <select id="is_enabled" name="is_enabled">
+                    <option value="1" selected>启用</option>
+                    <option value="0">停用</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>&nbsp;</label>
+                <button class="btn-primary" type="submit">保存数据源</button>
+            </div>
+        </form>
+    </article>
+</section>
+{% else %}
+<section class="section">
+    <article class="panel wide">
+        <div class="empty">数据源管理属于管理员操作。你可以查看当前数据源；如需新增、启用或停用来源，请使用管理员账号登录。</div>
+    </article>
+</section>
+{% endif %}
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>已有数据源</h2>
+            <span>只启用可信、稳定的 RSS 地址，避免采集任务反复失败。</span>
+        </div>
+    </div>
+    <article class="panel wide">
+        {% if sources %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>名称</th>
+                        <th>地址</th>
+                        <th>类型</th>
+                        <th>状态</th>
+                        <th>间隔</th>
+                        <th>解析器</th>
+                        {% if current_account and current_account.role == "admin" %}
+                        <th>操作</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for source in sources %}
+                    <tr>
+                        <td>{{ source.source_id }}</td>
+                        <td>
+                            <strong>{{ source.source_display_name or source.source_name }}</strong>
+                            {% if source.source_display_name %}
+                            <p class="notice">内部名称：{{ source.source_name }}</p>
+                            {% endif %}
+                            {% if source.remark %}
+                            <p class="notice">{{ source.remark }}</p>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ source.source_url }}" target="_blank" rel="noreferrer">{{ source.source_url }}</a>
+                        </td>
+                        <td><span class="chip neutral">{{ source.source_type }}</span></td>
+                        <td>
+                            {% if source.is_enabled %}
+                            <span class="chip ok">启用</span>
+                            {% else %}
+                            <span class="chip neutral">停用</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ source.fetch_interval_minutes }} 分钟</td>
+                        <td>{{ source.parser_name or "-" }}</td>
+                        {% if current_account and current_account.role == "admin" %}
+                        <td>
+                            {% if source.is_enabled %}
+                            <form method="post" action="/pages/sources/toggle">
+                                <input type="hidden" name="source_id" value="{{ source.source_id }}">
+                                <input type="hidden" name="action" value="disable">
+                                <button class="btn-primary secondary" type="submit">停用</button>
+                            </form>
+                            {% else %}
+                            <form method="post" action="/pages/sources/toggle">
+                                <input type="hidden" name="source_id" value="{{ source.source_id }}">
+                                <input type="hidden" name="action" value="enable">
+                                <button class="btn-primary" type="submit">启用</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">当前还没有数据源。先新增一个 RSS 地址，再运行采集。</div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

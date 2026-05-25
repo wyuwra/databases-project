@@ -1,0 +1,25 @@
+[project]
+name = "party-learning-db-project"
+version = "0.1.0"
+description = "Modular database project for article collection and learning management."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn>=0.35.0",
+  "sqlalchemy>=2.0.36",
+  "pymysql>=1.1.1",
+  "jinja2>=3.1.4",
+  "pydantic>=2.10.0",
+  "pydantic-settings>=2.6.0",
+  "python-dotenv>=1.0.1",
+  "requests>=2.32.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.0",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}

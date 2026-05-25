@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="page-heading">
+    <div>
+        <h1>数据库作业展示</h1>
+        <p>集中展示报告要求中的事务删除、触发器添加、存储过程更新和视图查询，并支持在页面上直接运行演示。</p>
+    </div>
+    <a class="button primary" href="/docs">查看接口文档</a>
+</header>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>数据库对象状态</h2>
+            <span>用于演示前确认触发器、存储过程和视图已经创建。</span>
+        </div>
+    </div>
+    <div class="grid">
+        {% for name, exists in object_status.items() %}
+        <article class="panel metric">
+            <div class="label">{{ name }}</div>
+            <div class="value" style="font-size: 32px;">{{ "已创建" if exists else "未创建" }}</div>
+            <div class="hint">
+                <span class="chip {{ 'ok' if exists else 'neutral' }}">{{ "ready" if exists else "missing" }}</span>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>核心数据表</h2>
+            <span>当前系统使用 9 张核心业务表。</span>
+        </div>
+    </div>
+    <article class="panel wide">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>表名</th>
+                        <th>当前记录数</th>
+                        <th>用途</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set table_desc = {
+                        "category": "文章分类",
+                        "organization": "组织信息",
+                        "learner": "用户/学习者",
+                        "user_account": "登录账号",
+                        "source_config": "采集源配置",
+                        "article": "文章主表",
+                        "favorite_article": "用户收藏关系",
+                        "ingest_run_log": "采集运行历史",
+                        "article_delete_history": "文章删除历史"
+                    } %}
+                    {% for table in table_counts %}
+                    <tr>
+                        <td><strong>{{ table.name }}</strong></td>
+                        <td>
+                            {% if table.exists %}
+                            <span class="chip neutral">{{ table.count }}</span>
+                            {% else %}
+                            <span class="chip neutral">missing</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ table_desc.get(table.name, "-") }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>页面演示控制台</h2>
+            <span>点击按钮后会真实执行一次数据库操作，并在下方显示成功、失败或回滚结果。</span>
+        </div>
+    </div>
+    <article class="panel wide">
+        {% if current_account and current_account.role == "admin" %}
+        <div class="quick-grid">
+            {% for action in demo_actions %}
+            <form method="post" action="/pages/database-demo/run#demo-result" class="quick-card" data-demo-form>
+                <input type="hidden" name="demo_case" value="{{ action.case }}">
+                <strong>{{ action.title }}</strong>
+                <span>{{ action.description }}</span>
+                <button class="btn-primary" type="submit">运行演示</button>
+            </form>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">数据库演示会写入临时演示数据，请先使用管理员账号登录：`admin / admin123`。</div>
+        {% endif %}
+    </article>
+</section>
+
+{% if demo_result %}
+<section class="section" id="demo-result">
+    <div class="section-title">
+        <div>
+            <h2>本次演示结果</h2>
+            <span>这里显示刚刚点击按钮后的真实数据库返回结果。</span>
+        </div>
+        <span class="chip {{ 'ok' if demo_result.status == 'ok' else 'neutral' }}">{{ demo_result.status }}</span>
+    </div>
+    <article class="panel wide">
+        <h3>{{ demo_result.title }}</h3>
+        <p class="notice">{{ demo_result.message }}</p>
+        {% if demo_result.sql %}
+        <code class="code-inline">{{ demo_result.sql }}</code>
+        {% endif %}
+        {% if demo_result.rows %}
+        <div class="table-wrap" style="margin-top: 14px;">
+            <table>
+                <thead>
+                    <tr>
+                        {% for key, value in demo_result.rows[0].items() %}
+                        <th>{{ key }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in demo_result.rows %}
+                    <tr>
+                        {% for key, value in row.items() %}
+                        <td>{{ value }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">本次演示没有返回表格数据。</div>
+        {% endif %}
+    </article>
+</section>
+{% endif %}
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>四项高级操作</h2>
+            <span>页面内容按作业评分项组织，可直接用于讲解和截图。</span>
+        </div>
+    </div>
+    <div class="demo-list">
+        {% for item in operations %}
+        <article class="demo-item">
+            <h3>{{ item.title }} <span class="chip">{{ item.score }}</span></h3>
+            <p class="notice">{{ item.purpose }}</p>
+            <div class="meta-grid">
+                <div class="meta-row">
+                    <span class="meta-label">数据库对象</span>
+                    <span class="meta-value"><strong>{{ item.object_name }}</strong>（{{ item.object_type }}）</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">涉及表</span>
+                    <span class="meta-value">{{ item.tables }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">连接字段</span>
+                    <span class="meta-value">{{ item.joins }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">条件 / 规则</span>
+                    <span class="meta-value">{{ item.condition }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">演示方式</span>
+                    <span class="meta-value">{{ item.demo }}</span>
+                </div>
+            </div>
+            <code class="code-inline">{{ item.sql }}</code>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>视图查询预览</h2>
+            <span>下面的数据来自 `vw_article_overview`，不是直接查询基础表。</span>
+        </div>
+    </div>
+    <article class="panel wide">
+        {% if view_rows %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>文章 ID</th>
+                        <th>标题</th>
+                        <th>分类</th>
+                        <th>组织</th>
+                        <th>来源</th>
+                        <th>状态</th>
+                        <th>收藏数</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in view_rows %}
+                    <tr>
+                        <td>{{ row.article_id }}</td>
+                        <td><strong>{{ row.title }}</strong></td>
+                        <td>{{ row.category_name }}</td>
+                        <td>{{ row.org_name }}</td>
+                        <td>{{ row.source_name or "-" }}</td>
+                        <td><span class="chip">{{ row.sync_status }}</span></td>
+                        <td>{{ row.favorite_count }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">暂无视图数据。请先执行 `sql/003_advanced_ops.sql` 并采集或插入文章。</div>
+        {% endif %}
+    </article>
+</section>
+<script>
+    document.querySelectorAll("[data-demo-form]").forEach((form) => {
+        form.addEventListener("submit", () => {
+            const button = form.querySelector("button[type='submit']");
+            if (button) {
+                button.disabled = true;
+                button.textContent = "正在运行...";
+            }
+        });
+    });
+</script>
+{% endblock %}

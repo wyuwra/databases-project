@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="portal-hero">
+    <article class="panel lead-story" data-lead-carousel>
+        <div class="eyebrow">
+            <span>党建学习资料 · 最新发布</span>
+            {% if recent_articles|length > 1 %}
+            <span class="lead-count"><span data-lead-current>1</span> / {{ recent_articles|length }}</span>
+            {% endif %}
+        </div>
+        {% if recent_articles %}
+        <div class="lead-carousel">
+            {% for article in recent_articles %}
+            <section class="lead-slide {% if loop.first %}is-active{% endif %}" data-lead-slide>
+                <h2>
+                    {% if article.source_url %}
+                    <a href="{{ article.source_url }}" target="_blank" rel="noreferrer">{{ article.title }}</a>
+                    {% else %}
+                    {{ article.title }}
+                    {% endif %}
+                </h2>
+                <div class="lead-meta">
+                    <span>发布日期：{{ article.publish_date }}</span>
+                    <span>状态：{{ article.sync_status }}</span>
+                    <span>更新：{{ article.updated_at.strftime("%Y-%m-%d %H:%M") if article.updated_at else "-" }}</span>
+                </div>
+            </section>
+            {% endfor %}
+        </div>
+        {% if recent_articles|length > 1 %}
+        <div class="lead-controls" aria-label="最新发布切换">
+            <button type="button" data-lead-prev>上一条</button>
+            <div class="lead-dots">
+                {% for article in recent_articles %}
+                <button type="button" class="{% if loop.first %}is-active{% endif %}" aria-label="切换到第 {{ loop.index }} 条" data-lead-dot></button>
+                {% endfor %}
+            </div>
+            <button type="button" data-lead-next>下一条</button>
+        </div>
+        {% endif %}
+        {% else %}
+        <h2>当前还没有文章数据</h2>
+        <div class="lead-meta">
+            <span>可以先运行一次采集，系统会从已配置的 RSS 来源中补充资料。</span>
+        </div>
+        {% endif %}
+        <div class="lead-actions">
+            <a class="button primary" href="/pages/articles">查看文章列表</a>
+            <a class="button" href="/pages/analysis">查看近期分析</a>
+            <a class="button" href="/pages/database-demo">数据库作业展示</a>
+        </div>
+    </article>
+
+    <aside class="side-stack">
+        <article class="panel">
+            <div class="stat-row">
+                <span>文章总数</span>
+                <strong>{{ article_count }}</strong>
+            </div>
+            <div class="stat-row">
+                <span>启用来源</span>
+                <strong>{{ source_count }}</strong>
+            </div>
+            <div class="stat-row">
+                <span>采集运行</span>
+                <strong>{{ ingest_run_count }}</strong>
+            </div>
+            <div class="stat-row">
+                <span>删除历史</span>
+                <strong>{{ delete_history_count }}</strong>
+            </div>
+        </article>
+        <article class="panel">
+            <span class="chip ok">系统可用</span>
+            <p class="notice">
+                最近更新：
+                {{ latest_update.strftime("%Y-%m-%d %H:%M") if latest_update else "暂无记录" }}
+            </p>
+        </article>
+    </aside>
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>常用入口</h2>
+            <span>面向演示和日常使用的核心入口。</span>
+        </div>
+    </div>
+    <div class="quick-grid">
+        <a class="quick-link" href="/pages/articles">
+            <strong>文章资料</strong>
+            <span>浏览文章、跳转原文、收藏或删除资料。</span>
+        </a>
+        <a class="quick-link" href="/pages/sources">
+            <strong>数据源管理</strong>
+            <span>新增 RSS 来源，控制数据源启用或停用。</span>
+        </a>
+        <a class="quick-link" href="/pages/analysis">
+            <strong>近期分析</strong>
+            <span>基于最新获取的 20 篇真实文章，概览来源、主题和近期重点。</span>
+        </a>
+        <a class="quick-link" href="/pages/database-demo">
+            <strong>数据库展示</strong>
+            <span>集中展示事务、触发器、存储过程和视图。</span>
+        </a>
+        <a class="quick-link" href="/docs">
+            <strong>接口文档</strong>
+            <span>查看 FastAPI 自动生成的接口说明。</span>
+        </a>
+        <a class="quick-link" href="/pages/health">
+            <strong>系统状态</strong>
+            <span>确认服务启动和基础连接状态。</span>
+        </a>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-title">
+        <div>
+            <h2>最近更新</h2>
+            <span>点击标题会打开文章原始来源。</span>
+        </div>
+        <a class="button" href="/pages/articles">全部文章</a>
+    </div>
+    <article class="panel wide">
+        {% if recent_articles %}
+        <div class="news-list">
+            {% for article in recent_articles %}
+            <div class="news-item">
+                <div>
+                    {% if article.source_url %}
+                    <a class="news-title" href="{{ article.source_url }}" target="_blank" rel="noreferrer">{{ article.title }}</a>
+                    {% else %}
+                    <span class="news-title">{{ article.title }}</span>
+                    {% endif %}
+                    <p class="notice">
+                        <span class="chip">{{ article.sync_status }}</span>
+                        ID：{{ article.article_id }}
+                    </p>
+                </div>
+                <div class="news-date">
+                    {{ article.publish_date }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">当前还没有文章数据。可以点击右上角“运行采集”。</div>
+        {% endif %}
+    </article>
+</section>
+<script>
+(() => {
+    const carousel = document.querySelector("[data-lead-carousel]");
+    if (!carousel) return;
+
+    const slides = Array.from(carousel.querySelectorAll("[data-lead-slide]"));
+    const dots = Array.from(carousel.querySelectorAll("[data-lead-dot]"));
+    const current = carousel.querySelector("[data-lead-current]");
+    const prev = carousel.querySelector("[data-lead-prev]");
+    const next = carousel.querySelector("[data-lead-next]");
+    if (slides.length <= 1) return;
+
+    let activeIndex = 0;
+    let timerId = null;
+
+    const show = (index) => {
+        activeIndex = (index + slides.length) % slides.length;
+        slides.forEach((slide, slideIndex) => {
+            slide.classList.toggle("is-active", slideIndex === activeIndex);
+        });
+        dots.forEach((dot, dotIndex) => {
+            dot.classList.toggle("is-active", dotIndex === activeIndex);
+        });
+        if (current) current.textContent = String(activeIndex + 1);
+    };
+
+    const start = () => {
+        stop();
+        timerId = window.setInterval(() => show(activeIndex + 1), 4000);
+    };
+
+    const stop = () => {
+        if (timerId !== null) {
+            window.clearInterval(timerId);
+            timerId = null;
+        }
+    };
+
+    prev?.addEventListener("click", () => {
+        show(activeIndex - 1);
+        start();
+    });
+    next?.addEventListener("click", () => {
+        show(activeIndex + 1);
+        start();
+    });
+    dots.forEach((dot, dotIndex) => {
+        dot.addEventListener("click", () => {
+            show(dotIndex);
+            start();
+        });
+    });
+    carousel.addEventListener("mouseenter", stop);
+    carousel.addEventListener("mouseleave", start);
+    start();
+})();
+</script>
+{% endblock %}
